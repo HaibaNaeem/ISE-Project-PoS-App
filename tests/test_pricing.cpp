@@ -202,6 +202,40 @@ static void testZeroQuantity() {
     CHECK_EQ(bill.payable, 0);
 }
 
+// Zero unit price test: free/promotional items must not incur tax or discount
+static void testZeroUnitPrice() {
+    Product p;
+    p.id = "110";
+    p.acronym = "T";
+    p.name = "TUC";
+    p.unitPrice = 0;       // 0.00 PKR
+    p.taxPerUnit = 1000;   // 10.00 PKR tax on record
+    p.discountPerUnit = 500; // 5.00 PKR discount
+    p.available = 1000000;
+
+    BillLine line = priceLine(p, 1000000); // 1000 pcs
+    CHECK_EQ(line.quantity, 1000000);
+    CHECK_EQ(line.unitPrice, 0);
+    CHECK_EQ(line.discount, 0); // No discount on free item
+
+    ProductCatalog catalog({p});
+    Order order;
+    order.id = "ORD_FREE";
+    order.lines = { {"110", "", 1000000} };
+
+    BillOptions opts;
+    opts.billId = "BILL_FREE";
+    opts.seasonalPercent = 1000; // 10%
+    opts.specialPercent = 0;
+
+    Bill bill = buildBill(order, catalog, opts);
+    CHECK_EQ(bill.subtotal, 0);
+    CHECK_EQ(bill.tax, 0);      // Tax must be 0 when price is 0!
+    CHECK_EQ(bill.itemDiscount, 0);
+    CHECK_EQ(bill.seasonalDiscount, 0);
+    CHECK_EQ(bill.payable, 0);  // Payable must stay 0!
+}
+
 // Rounding half up tests
 static void testRoundingHalfUp() {
     // 1.500 kg at 33.33 PKR -> 3333 paisa
@@ -282,6 +316,7 @@ int main() {
     testDiscountVariations();
     testSpecialAbove8Refused();
     testZeroQuantity();
+    testZeroUnitPrice();
     testRoundingHalfUp();
     testSeveralProducts();
     testChangeDue();
