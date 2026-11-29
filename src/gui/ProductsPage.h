@@ -30,6 +30,7 @@ private slots:
     void onSearchEnter();
     void onToggleCamera();
     void onBarcodeScanned(const QString& code);
+    void onUploadImage();
 
 private:
     const Product* selectedProduct() const;

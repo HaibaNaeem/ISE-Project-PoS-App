@@ -8,7 +8,8 @@ BillLine priceLine(const Product& product, Quantity quantity) {
     line.acronym = product.acronym;
     line.unitPrice = product.unitPrice;
     line.quantity = quantity;
-    line.discount = multiplyPriceByQuantity(product.discountPerUnit, quantity);
+    // If unit price is 0, item is free/promotional: no discount applies
+    line.discount = (product.unitPrice <= 0) ? 0 : multiplyPriceByQuantity(product.discountPerUnit, quantity);
     return line;
 }
 
@@ -39,8 +40,9 @@ Bill buildBill(const Order& order, const ProductCatalog& catalog, const BillOpti
 
         Quantity qty = orderLine.quantity;
         Money lineSub = multiplyPriceByQuantity(prod->unitPrice, qty);
-        Money lineTax = multiplyPriceByQuantity(prod->taxPerUnit, qty);
-        Money lineDisc = multiplyPriceByQuantity(prod->discountPerUnit, qty);
+        // If unit price is 0 (free promotional/sample item), no tax or item discount applies
+        Money lineTax = (prod->unitPrice <= 0) ? 0 : multiplyPriceByQuantity(prod->taxPerUnit, qty);
+        Money lineDisc = (prod->unitPrice <= 0) ? 0 : multiplyPriceByQuantity(prod->discountPerUnit, qty);
 
         BillLine line;
         line.acronym = prod->acronym;
