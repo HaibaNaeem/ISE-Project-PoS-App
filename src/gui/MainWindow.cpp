@@ -8,6 +8,7 @@
 #include "ProductsPage.h"
 #include "ReportsPage.h"
 #include "RoleDialog.h"
+#include "ScanPage.h"
 #include "SeasonsPage.h"
 
 #include <QHBoxLayout>

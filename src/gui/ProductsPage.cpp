@@ -1,4 +1,5 @@
 #include "ProductsPage.h"
+#include "BarcodeImagePicker.h"
 #include "CameraPanel.h"
 #include "DialogStyle.h"
 #include "ProductEditorDialog.h"
@@ -45,6 +46,9 @@ ProductsPage::ProductsPage(ProductCatalog& catalog, CategoryStore& categories,
     detailsBtn->setObjectName("closeBtn");
     cameraBtn_ = new QPushButton("Start camera");
     cameraBtn_->setObjectName("closeBtn");
+    auto* uploadBtn = new QPushButton("Upload Image");
+    uploadBtn->setObjectName("closeBtn");
+    uploadBtn->setToolTip("Read a barcode from an image file (PNG, JPG, BMP)");
 
     camera_ = new CameraPanel;
     camera_->setMinimumWidth(360);
@@ -54,6 +58,7 @@ ProductsPage::ProductsPage(ProductCatalog& catalog, CategoryStore& categories,
 
     auto* top = new QHBoxLayout;
     top->addWidget(search_, 1);
+    top->addWidget(uploadBtn);
     top->addWidget(cameraBtn_);
     top->addWidget(addBtn);
     top->addWidget(editBtn);
@@ -72,6 +77,7 @@ ProductsPage::ProductsPage(ProductCatalog& catalog, CategoryStore& categories,
     connect(editBtn, &QPushButton::clicked, this, &ProductsPage::onEdit);
     connect(detailsBtn, &QPushButton::clicked, this, &ProductsPage::onDetails);
     connect(cameraBtn_, &QPushButton::clicked, this, &ProductsPage::onToggleCamera);
+    connect(uploadBtn, &QPushButton::clicked, this, &ProductsPage::onUploadImage);
     connect(table_, &QTableWidget::cellDoubleClicked, this, [this](int, int) { onEdit(); });
     connect(search_, &QLineEdit::textChanged, this, &ProductsPage::onSearch);
     connect(search_, &QLineEdit::returnPressed, this, &ProductsPage::onSearchEnter);
@@ -184,6 +190,17 @@ void ProductsPage::onBarcodeScanned(const QString& code)
 {
     if (busy_) return;                 // a dialog is already open
     showInfoForBarcode(code);
+}
+
+void ProductsPage::onUploadImage()
+{
+    const OperationResult decoded = pickAndDecodeBarcodeImage(this);
+    if (!decoded.success && decoded.message.empty()) return;
+    if (!decoded.success) {
+        status_->setText(qs(decoded.message));
+        return;
+    }
+    showInfoForBarcode(qs(decoded.value));
 }
 
 bool ProductsPage::showInfoForBarcode(const QString& code)

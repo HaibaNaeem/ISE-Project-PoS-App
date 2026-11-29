@@ -52,6 +52,7 @@ public slots:
 
 private slots:
     void onManualAdd();
+    void onUploadImage();
     void onDescription();
     void onPlus();
     void onMinus();

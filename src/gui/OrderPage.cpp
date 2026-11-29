@@ -1,6 +1,7 @@
 // OWNER: Member 1. Order screen layout and cashier interactions.
 #include "OrderPage.h"
 #include "AccessPolicy.h"
+#include "BarcodeImagePicker.h"
 #include "ApprovalDialog.h"
 #include "CameraPanel.h"
 #include "DateText.h"
@@ -153,15 +154,20 @@ void OrderPage::buildUi() {
     auto* addBtn = new QPushButton("Add Item", this);
     addBtn->setStyleSheet("padding: 6px; font-weight: bold;");
 
+    auto* uploadBtn = new QPushButton("Upload Image", this);
+    uploadBtn->setToolTip("Read a barcode from an image file (PNG, JPG, BMP)");
+
     leftLayout->addWidget(new QLabel("Barcode:", this));
     leftLayout->addWidget(barcodeEdit_);
     leftLayout->addWidget(new QLabel("Quantity:", this));
     leftLayout->addWidget(qtyBox_);
     leftLayout->addWidget(addBtn);
+    leftLayout->addWidget(uploadBtn);
     leftLayout->addStretch();
 
     connect(barcodeEdit_, &QLineEdit::returnPressed, this, &OrderPage::onManualAdd);
     connect(addBtn, &QPushButton::clicked, this, &OrderPage::onManualAdd);
+    connect(uploadBtn, &QPushButton::clicked, this, &OrderPage::onUploadImage);
 
     // Middle Panel: Cart Table
     cart_ = new QTableWidget(0, 5, this);
@@ -433,6 +439,16 @@ void OrderPage::onManualAdd() {
     addBarcode(code);
     barcodeEdit_->clear();
     barcodeEdit_->setFocus();
+}
+
+void OrderPage::onUploadImage() {
+    const OperationResult decoded = pickAndDecodeBarcodeImage(this);
+    if (!decoded.success && decoded.message.empty()) return;
+    if (!decoded.success) {
+        showResult(decoded);
+        return;
+    }
+    addBarcode(QString::fromStdString(decoded.value));
 }
 
 void OrderPage::onDescription() {
